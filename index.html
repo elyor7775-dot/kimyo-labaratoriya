@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fizika Laboratoriyasi - Interaktiv Simulyator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#0a0e17',
+                            panel: '#111827',
+                            card: '#161f33',
+                            border: '#1f2d4a',
+                            cyan: '#00f5d4',
+                            magenta: '#ff006e',
+                            orange: '#ffbe0b',
+                            blue: '#3a86ff'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0a0e17;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        /* Custom Range Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #1f2d4a;
+            border-radius: 5px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #00f5d4;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 245, 212, 0.7);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        .slider-magenta::-webkit-slider-thumb {
+            background: #ff006e !important;
+            box-shadow: 0 0 10px rgba(255, 0, 110, 0.7) !important;
+        }
+        .slider-orange::-webkit-slider-thumb {
+            background: #ffbe0b !important;
+            box-shadow: 0 0 10px rgba(255, 190, 11, 0.7) !important;
+        }
+        /* Neon Glow Utilities */
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(0, 245, 212, 0.25);
+        }
+        .glow-magenta {
+            box-shadow: 0 0 15px rgba(255, 0, 110, 0.25);
+        }
+        .glow-orange {
+            box-shadow: 0 0 15px rgba(255, 190, 11, 0.25);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0e17;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f2d4a;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00f5d4;
+        }
+        canvas {
+            touch-action: none;
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans bg-cyber-bg text-slate-200">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-cyber-panel/90 backdrop-blur-md border-b border-cyber-border sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 w-full lg:w-auto justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyber-cyan to-cyber-blue flex items-center justify-center text-cyber-bg font-bold text-xl shadow-lg shadow-cyber-cyan/20">
+                        <i class="fa-solid fa-atom fa-spin" style="animation-duration: 12s;"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg md:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                            FIZIKA <span class="text-cyber-cyan">LAB</span>
+                            <span class="text-[10px] uppercase tracking-widest bg-cyber-cyan/10 text-cyber-cyan border border-cyber-cyan/30 px-2 py-0.5 rounded-full font-mono">v2.5</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Interaktiv Mexanika va Kosmos Simulyatori</p>
+                    </div>
+                </div>
+
+                <!-- Global Time Scale Controls (Mobile visible) -->
+                <div class="flex lg:hidden items-center gap-1 bg-cyber-bg p-1 rounded-lg border border-cyber-border">
+                    <button onclick="setTimeScale(0.25)" class="time-btn px-2 py-1 text-xs font-mono rounded text-slate-400 hover:text-white" data-scale="0.25">0.25x</button>
+                    <button onclick="setTimeScale(0.5)" class="time-btn px-2 py-1 text-xs font-mono rounded text-slate-400 hover:text-white" data-scale="0.5">0.5x</button>
+                    <button onclick="setTimeScale(1)" class="time-btn px-2 py-1 text-xs font-mono rounded bg-cyber-cyan text-cyber-bg font-bold" data-scale="1">1x</button>
+                </div>
+            </div>
+
+            <!-- Window Tabs Navigation -->
+            <nav class="flex items-center gap-1.5 overflow-x-auto w-full lg:w-auto pb-1 lg:pb-0 no-scrollbar">
+                <button onclick="switchTab('projectile')" id="tab-projectile" class="nav-tab active flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-cyber-cyan/15 text-cyber-cyan border border-cyber-cyan/40 glow-cyan">
+                    <i class="fa-solid fa-bullseye"></i>
+                    <span>1. Parvoz & Trayektoriya</span>
+                </button>
+                <button onclick="switchTab('rocket')" id="tab-rocket" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-400 hover:text-white hover:bg-cyber-card border border-transparent">
+                    <i class="fa-solid fa-rocket"></i>
+                    <span>2. Raketa Uchishi</span>
+                </button>
+                <button onclick="switchTab('gravity')" id="tab-gravity" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-400 hover:text-white hover:bg-cyber-card border border-transparent">
+                    <i class="fa-solid fa-earth-asia"></i>
+                    <span>3. Tortishish & Orbita</span>
+                </button>
+                <button onclick="switchTab('balls')" id="tab-balls" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-400 hover:text-white hover:bg-cyber-card border border-transparent">
+                    <i class="fa-solid fa-basketball"></i>
+                    <span>4. To'plar & Aylanish</span>
+                </button>
+                <button onclick="switchTab('formulas')" id="tab-formulas" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-400 hover:text-white hover:bg-cyber-card border border-transparent">
+                    <i class="fa-solid fa-square-root-variable"></i>
+                    <span>5. Formulalar</span>
+                </button>
+            </nav>
+
+            <!-- Global Time Scale & Vector Controls (Desktop) -->
+            <div class="hidden lg:flex items-center gap-3">
+                <button onclick="toggleVectors()" id="btn-vectors" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyber-cyan/20 text-cyber-cyan border border-cyber-cyan/40 transition">
+                    <i class="fa-solid fa-arrows-up-down-left-right"></i>
+                    <span>Vektorlar: YOQ</span>
+                </button>
+                <div class="flex items-center gap-1 bg-cyber-bg p-1 rounded-lg border border-cyber-border">
+                    <span class="text-[11px] text-slate-400 px-1.5"><i class="fa-solid fa-gauge-high"></i></span>
+                    <button onclick="setTimeScale(0.25)" class="time-btn px-2 py-1 text-xs font-mono rounded text-slate-400 hover:text-white transition" data-scale="0.25">0.25x</button>
+                    <button onclick="setTimeScale(0.5)" class="time-btn px-2 py-1 text-xs font-mono rounded text-slate-400 hover:text-white transition" data-scale="0.5">0.5x</button>
+                    <button onclick="setTimeScale(1)" class="time-btn px-2 py-1 text-xs font-mono rounded bg-cyber-cyan text-cyber-bg font-bold transition" data-scale="1">1x</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-5 flex flex-col">
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 1: PARVOZ VA TRAYEKTORIYA (PROJECTILE & TRAJECTORY)            -->
+        <!-- ===================================================================== -->
+        <section id="module-projectile" class="module-view flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left Controls Panel -->
+            <div class="lg:col-span-4 bg-cyber-panel border border-cyber-border rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-xl">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-cyber-border pb-3">
+                        <h2 class="font-bold text-base text-white flex items-center gap-2">
+                            <i class="fa-solid fa-crosshairs text-cyber-cyan"></i> Parvoz Parametrlari
+                        </h2>
+                        <span class="text-xs font-mono text-cyber-cyan bg-cyber-cyan/10 px-2 py-0.5 rounded">Kinematika</span>
+                    </div>
+
+                    <!-- Object Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-2">Jism turini tanlang:</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button onclick="projSelectObj('cannonball')" class="proj-obj-btn active bg-cyber-cyan/20 border-cyber-cyan text-cyber-cyan border rounded-xl p-2 flex flex-col items-center gap-1 transition" data-obj="cannonball">
+                                <span class="text-lg">⚫</span>
+                                <span class="text-[11px] font-medium">Yadro</span>
+                            </button>
+                            <button onclick="projSelectObj('basketball')" class="proj-obj-btn bg-cyber-card border-cyber-border text-slate-400 hover:text-white border rounded-xl p-2 flex flex-col items-center gap-1 transition" data-obj="basketball">
+                                <span class="text-lg">🏀</span>
+                                <span class="text-[11px] font-medium">To'p</span>
+                            </button>
+                            <button onclick="projSelectObj('arrow')" class="proj-obj-btn bg-cyber-card border-cyber-border text-slate-400 hover:text-white border rounded-xl p-2 flex flex-col items-center gap-1 transition" data-obj="arrow">
+                                <span class="text-lg">🏹</span>
+                                <span class="text-[11px] font-medium">O'q</span>
+                            </button>
+                            <button onclick="projSelectObj('watermelon')" class="proj-obj-btn bg-cyber-card border-cyber-border text-slate-400 hover:text-white border rounded-xl p-2 flex flex-col items-center gap-1 transition" data-obj="watermelon">
+                                <span class="text-lg">🍉</span>
+                                <span class="text-[11px] font-medium">Tarvuz</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Angle Slider -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Otish burchagi (α)</span>
+                            <span id="val-proj-angle" class="font-mono font-bold text-cyber-cyan">45°</span>
+                        </div>
+                        <input type="range" id="inp-proj-angle" min="0" max="90" value="45" oninput="updateProjUI()">
+                    </div>
+
+                    <!-- Initial Velocity Slider -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Boshlang'ich tezlik (v₀)</span>
+                            <span id="val-proj-vel" class="font-mono font-bold text-cyber-orange">35 m/s</span>
+                        </div>
+                        <input type="range" id="inp-proj-vel" class="slider-orange" min="5" max="80" value="35" oninput="updateProjUI()">
+                    </div>
+
+                    <!-- Gravity Planet Selector -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-slate-300 font-medium">Tortishish tezlanishi (g)</span>
+                            <span id="val-proj-grav" class="font-mono font-bold text-cyber-magenta">9.81 m/s²</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="setProjGravity(9.81, this)" class="proj-grav-btn bg-cyber-magenta/20 border-cyber-magenta text-cyber-magenta border rounded-lg py-1.5 text-[11px] font-semibold">Yer (9.81)</button>
+                            <button onclick="setProjGravity(1.62, this)" class="proj-grav-btn bg-cyber-bg border-cyber-border text-slate-400 border rounded-lg py-1.5 text-[11px] font-semibold">Oy (1.62)</button>
+                            <button onclick="setProjGravity(3.71, this)" class="proj-grav-btn bg-cyber-bg border-cyber-border text-slate-400 border rounded-lg py-1.5 text-[11px] font-semibold">Mars (3.71)</button>
+                            <button onclick="setProjGravity(24.79, this)" class="proj-grav-btn bg-cyber-bg border-cyber-border text-slate-400 border rounded-lg py-1.5 text-[11px] font-semibold">Yupiter</button>
+                        </div>
+                    </div>
+
+                    <!-- Air Resistance Toggle -->
+                    <div class="flex items-center justify-between bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-200">Havo qarshiligi</div>
+                            <div class="text-[11px] text-slate-400">Aerodinamik ishqalanish kuchi</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="inp-proj-drag" class="sr-only peer" onchange="updateProjUI()">
+                            <div class="w-11 h-6 bg-cyber-bg peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyber-cyan peer-checked:after:bg-cyber-bg"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="fireProjectile()" class="bg-gradient-to-r from-cyber-cyan to-emerald-400 hover:brightness-110 text-cyber-bg font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-cyber-cyan/25 flex items-center justify-center gap-2 transition transform active:scale-95">
+                        <i class="fa-solid fa-fire"></i> OTISH (START)
+                    </button>
+                    <button onclick="clearProjectiles()" class="bg-cyber-card hover:bg-slate-800 text-slate-300 border border-cyber-border font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-trash-can"></i> Tozalash
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Canvas & Telemetry -->
+            <div class="lg:col-span-8 flex flex-col gap-3">
+                <!-- Telemetry Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Maksimal Balandlik (H)</div>
+                        <div id="tel-proj-height" class="text-lg font-mono font-bold text-cyber-cyan mt-0.5">0.0 m</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Uchish Masofasi (L)</div>
+                        <div id="tel-proj-range" class="text-lg font-mono font-bold text-cyber-orange mt-0.5">0.0 m</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Uchish Vaqti (t)</div>
+                        <div id="tel-proj-time" class="text-lg font-mono font-bold text-cyber-magenta mt-0.5">0.00 s</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Joriy Tezlik (v)</div>
+                        <div id="tel-proj-speed" class="text-lg font-mono font-bold text-white mt-0.5">0.0 m/s</div>
+                    </div>
+                </div>
+
+                <!-- Simulation Canvas -->
+                <div class="relative flex-1 min-h-[380px] sm:min-h-[450px] bg-cyber-panel border border-cyber-border rounded-2xl overflow-hidden shadow-2xl">
+                    <canvas id="canvas-projectile" class="w-full h-full"></canvas>
+                    <div class="absolute top-3 left-3 bg-cyber-bg/80 backdrop-blur border border-cyber-border px-3 py-1.5 rounded-lg text-[11px] text-slate-300 pointer-events-none">
+                        <span class="text-cyber-cyan font-bold">Maslahat:</span> Turli burchaklarni sinab, parvoz izlarini solishtiring!
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 2: RAKETA UCHISHI (ROCKET LAUNCH & PROPULSION)                 -->
+        <!-- ===================================================================== -->
+        <section id="module-rocket" class="module-view hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left Controls -->
+            <div class="lg:col-span-4 bg-cyber-panel border border-cyber-border rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-xl">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-cyber-border pb-3">
+                        <h2 class="font-bold text-base text-white flex items-center gap-2">
+                            <i class="fa-solid fa-shuttle-space text-cyber-orange"></i> Raketa Boshqaruvi
+                        </h2>
+                        <span id="rocket-status-badge" class="text-xs font-mono text-cyber-cyan bg-cyber-cyan/10 border border-cyber-cyan/30 px-2.5 py-0.5 rounded-full">Tayyor</span>
+                    </div>
+
+                    <!-- Thrust Force -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Dvigatel tortish kuchi (F)</span>
+                            <span id="val-rkt-thrust" class="font-mono font-bold text-cyber-orange">35,000 N</span>
+                        </div>
+                        <input type="range" id="inp-rkt-thrust" class="slider-orange" min="5000" max="80000" step="1000" value="35000" oninput="updateRocketUI()">
+                    </div>
+
+                    <!-- Rocket Dry Mass -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Raketa quruq massasi</span>
+                            <span id="val-rkt-mass" class="font-mono font-bold text-cyber-cyan">1,000 kg</span>
+                        </div>
+                        <input type="range" id="inp-rkt-mass" min="400" max="3000" step="100" value="1000" oninput="updateRocketUI()">
+                    </div>
+
+                    <!-- Fuel Mass -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Yoqilg'i massasi</span>
+                            <span id="val-rkt-fuel" class="font-mono font-bold text-cyber-magenta">1,200 kg</span>
+                        </div>
+                        <input type="range" id="inp-rkt-fuel" class="slider-magenta" min="200" max="3000" step="100" value="1200" oninput="updateRocketUI()">
+                    </div>
+
+                    <!-- Launch Tilt Angle -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Og'ish burchagi (vertikaldan)</span>
+                            <span id="val-rkt-tilt" class="font-mono font-bold text-white">0°</span>
+                        </div>
+                        <input type="range" id="inp-rkt-tilt" min="-35" max="35" step="1" value="0" oninput="updateRocketUI()">
+                    </div>
+
+                    <!-- Thrust-to-Weight Ratio Indicator -->
+                    <div class="bg-cyber-bg p-3 rounded-xl border border-cyber-border flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-400">Tortish / Og'irlik nisbati (TWR)</div>
+                            <div class="text-[11px] text-slate-500">Uchish uchun TWR &gt; 1.0 bo'lishi kerak</div>
+                        </div>
+                        <div id="val-rkt-twr" class="text-base font-mono font-bold text-emerald-400">1.62</div>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="launchRocket()" id="btn-rkt-launch" class="bg-gradient-to-r from-cyber-orange to-amber-500 hover:brightness-110 text-cyber-bg font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-cyber-orange/25 flex items-center justify-center gap-2 transition transform active:scale-95">
+                        <i class="fa-solid fa-rocket"></i> START!
+                    </button>
+                    <button onclick="resetRocket()" class="bg-cyber-card hover:bg-slate-800 text-slate-300 border border-cyber-border font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-rotate-left"></i> Qayta tiklash
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Canvas & Telemetry -->
+            <div class="lg:col-span-8 flex flex-col gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Balandlik (h)</div>
+                        <div id="tel-rkt-alt" class="text-lg font-mono font-bold text-cyber-cyan mt-0.5">0 m</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Tezlik (v)</div>
+                        <div id="tel-rkt-vel" class="text-lg font-mono font-bold text-cyber-orange mt-0.5">0.0 m/s</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Tezlanish (a)</div>
+                        <div id="tel-rkt-acc" class="text-lg font-mono font-bold text-cyber-magenta mt-0.5">0.0 m/s²</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                            <span>Yoqilg'i</span>
+                            <span id="tel-rkt-fuel-pct" class="font-mono text-white">100%</span>
+                        </div>
+                        <div class="w-full h-3 bg-cyber-bg rounded-full overflow-hidden border border-cyber-border">
+                            <div id="bar-rkt-fuel" class="h-full bg-gradient-to-r from-cyber-magenta to-cyber-orange transition-all duration-100" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="relative flex-1 min-h-[380px] sm:min-h-[450px] bg-cyber-panel border border-cyber-border rounded-2xl overflow-hidden shadow-2xl">
+                    <canvas id="canvas-rocket" class="w-full h-full"></canvas>
+                    <!-- Altitude Zone Indicator -->
+                    <div id="rkt-zone-label" class="absolute top-3 right-3 bg-cyber-bg/80 backdrop-blur border border-cyber-border px-3 py-1.5 rounded-lg text-xs font-mono text-cyber-cyan">
+                        Troposfera (0 - 12 km)
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 3: TORTISHISH KUCHI VA ORBITA (GRAVITY & PLANETARY ORBITS)     -->
+        <!-- ===================================================================== -->
+        <section id="module-gravity" class="module-view hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left Controls -->
+            <div class="lg:col-span-4 bg-cyber-panel border border-cyber-border rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-xl">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-cyber-border pb-3">
+                        <h2 class="font-bold text-base text-white flex items-center gap-2">
+                            <i class="fa-solid fa-sun text-cyber-orange"></i> Gravitatsiya & Orbita
+                        </h2>
+                        <span class="text-xs font-mono text-cyber-magenta bg-cyber-magenta/10 px-2 py-0.5 rounded">Nyuton F=Gm₁m₂/r²</span>
+                    </div>
+
+                    <!-- Presets -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-2">Tayyor tizimlar (Presetlar):</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="loadGravityPreset('circular')" class="bg-cyber-card hover:bg-cyber-cyan/20 hover:border-cyber-cyan border border-cyber-border text-slate-200 rounded-xl p-2.5 text-xs font-semibold flex items-center gap-2 transition">
+                                <i class="fa-regular fa-circle text-cyber-cyan"></i> Doiraviy Orbita
+                            </button>
+                            <button onclick="loadGravityPreset('elliptical')" class="bg-cyber-card hover:bg-cyber-orange/20 hover:border-cyber-orange border border-cyber-border text-slate-200 rounded-xl p-2.5 text-xs font-semibold flex items-center gap-2 transition">
+                                <i class="fa-solid fa-egg text-cyber-orange"></i> Elliptik Orbita
+                            </button>
+                            <button onclick="loadGravityPreset('binary')" class="bg-cyber-card hover:bg-cyber-magenta/20 hover:border-cyber-magenta border border-cyber-border text-slate-200 rounded-xl p-2.5 text-xs font-semibold flex items-center gap-2 transition">
+                                <i class="fa-solid fa-bahai text-cyber-magenta"></i> Qo'sh Yulduz
+                            </button>
+                            <button onclick="loadGravityPreset('slingshot')" class="bg-cyber-card hover:bg-blue-500/20 hover:border-blue-400 border border-cyber-border text-slate-200 rounded-xl p-2.5 text-xs font-semibold flex items-center gap-2 transition">
+                                <i class="fa-solid fa-meteor text-blue-400"></i> Gravitatsion Manevr
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Star Mass -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Markaziy yulduz massasi</span>
+                            <span id="val-grav-mass" class="font-mono font-bold text-cyber-orange">5000</span>
+                        </div>
+                        <input type="range" id="inp-grav-mass" class="slider-orange" min="1000" max="15000" step="500" value="5000" oninput="updateGravityMass()">
+                    </div>
+
+                    <!-- Trail Length -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Orbita izi uzunligi</span>
+                            <span id="val-grav-trail" class="font-mono font-bold text-cyber-cyan">180</span>
+                        </div>
+                        <input type="range" id="inp-grav-trail" min="20" max="500" step="20" value="180" oninput="document.getElementById('val-grav-trail').innerText = this.value">
+                    </div>
+
+                    <!-- Instructions Box -->
+                    <div class="bg-cyber-bg/90 border border-cyber-cyan/30 rounded-xl p-3 text-xs text-slate-300 space-y-1">
+                        <div class="font-bold text-cyber-cyan flex items-center gap-1.5">
+                            <i class="fa-solid fa-hand-pointer"></i> Yangi sayyora uchirish:
+                        </div>
+                        <p class="text-slate-400 leading-relaxed">
+                            Koinot maydonida sichqoncha (yoki barmoq) bilan <b>bosing va torting</b> — tortish uzunligi sayyoraning boshlang'ich tezligi va yo'nalishini belgilaydi!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="toggleGravityPause()" id="btn-grav-pause" class="bg-cyber-cyan text-cyber-bg font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-cyber-cyan/20 flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-pause"></i> Pauza
+                    </button>
+                    <button onclick="clearPlanets()" class="bg-cyber-card hover:bg-slate-800 text-slate-300 border border-cyber-border font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-broom"></i> Sayyoralarni o'chirish
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Canvas -->
+            <div class="lg:col-span-8 flex flex-col gap-3">
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Faol jismlar soni</div>
+                        <div id="tel-grav-count" class="text-lg font-mono font-bold text-cyber-cyan mt-0.5">2</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Birinchi kosmik tezlik</div>
+                        <div id="tel-grav-v1" class="text-lg font-mono font-bold text-cyber-orange mt-0.5">7.9 km/s</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Holat</div>
+                        <div id="tel-grav-status" class="text-lg font-mono font-bold text-emerald-400 mt-0.5">Simulyatsiya faol</div>
+                    </div>
+                </div>
+
+                <div class="relative flex-1 min-h-[380px] sm:min-h-[450px] bg-[#050811] border border-cyber-border rounded-2xl overflow-hidden shadow-2xl cursor-crosshair">
+                    <canvas id="canvas-gravity" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 4: TO'PLAR VA AYLANISH (BALLS, COLLISIONS & SPIN / MAGNUS)     -->
+        <!-- ===================================================================== -->
+        <section id="module-balls" class="module-view hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Left Controls -->
+            <div class="lg:col-span-4 bg-cyber-panel border border-cyber-border rounded-2xl p-4 flex flex-col justify-between gap-4 shadow-xl">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-cyber-border pb-3">
+                        <h2 class="font-bold text-base text-white flex items-center gap-2">
+                            <i class="fa-solid fa-futbol text-cyber-magenta"></i> To'plar & Aylanish (Magnus)
+                        </h2>
+                        <span class="text-xs font-mono text-cyber-cyan bg-cyber-cyan/10 px-2 py-0.5 rounded">Impuls & Spin</span>
+                    </div>
+
+                    <!-- Ball Material Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-2">To'p materialini tanlang:</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="selectBallType('rubber')" class="ball-type-btn active bg-cyber-magenta/20 border-cyber-magenta text-cyber-magenta border rounded-xl p-2 text-xs font-semibold flex items-center justify-between transition" data-type="rubber">
+                                <span>🏀 Rezina to'p</span>
+                                <span class="text-[10px] font-mono opacity-80">e=0.85</span>
+                            </button>
+                            <button onclick="selectBallType('steel')" class="ball-type-btn bg-cyber-card border-cyber-border text-slate-400 hover:text-white border rounded-xl p-2 text-xs font-semibold flex items-center justify-between transition" data-type="steel">
+                                <span>⚙️ Po'lat shar</span>
+                                <span class="text-[10px] font-mono opacity-80">e=0.55</span>
+                            </button>
+                            <button onclick="selectBallType('pingpong')" class="ball-type-btn bg-cyber-card border-cyber-border text-slate-400 hover:text-white border rounded-xl p-2 text-xs font-semibold flex items-center justify-between transition" data-type="pingpong">
+                                <span>🏓 Ping-pong</span>
+                                <span class="text-[10px] font-mono opacity-80">e=0.92</span>
+                            </button>
+                            <button onclick="selectBallType('bowling')" class="ball-type-btn bg-cyber-card border-cyber-border text-slate-400 hover:text-white border rounded-xl p-2 text-xs font-semibold flex items-center justify-between transition" data-type="bowling">
+                                <span>🎳 Bouling shari</span>
+                                <span class="text-[10px] font-mono opacity-80">e=0.25</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Spin (Angular Velocity) Slider -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Aylanish tezligi (Spin ω)</span>
+                            <span id="val-ball-spin" class="font-mono font-bold text-cyber-magenta">+15 rad/s (Topspin)</span>
+                        </div>
+                        <input type="range" id="inp-ball-spin" class="slider-magenta" min="-30" max="30" step="1" value="15" oninput="updateBallUI()">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                            <span>← Backspin (Ko'taruvchi)</span>
+                            <span>0</span>
+                            <span>Topspin (Bosuvchi) →</span>
+                        </div>
+                    </div>
+
+                    <!-- Elasticity Slider -->
+                    <div class="bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-300 font-medium">Sakrash koeffitsienti (Elastiklik)</span>
+                            <span id="val-ball-rest" class="font-mono font-bold text-cyber-cyan">0.85</span>
+                        </div>
+                        <input type="range" id="inp-ball-rest" min="0.1" max="0.98" step="0.02" value="0.85" oninput="document.getElementById('val-ball-rest').innerText = this.value">
+                    </div>
+
+                    <!-- Magnus Effect Toggle -->
+                    <div class="flex items-center justify-between bg-cyber-card p-3 rounded-xl border border-cyber-border/60">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-200">Magnus Effekti (Havoda og'ish)</div>
+                            <div class="text-[11px] text-slate-400">Aylanuvchi to'pning traektoriyasi egilishi</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="inp-ball-magnus" checked class="sr-only peer">
+                            <div class="w-11 h-6 bg-cyber-bg peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-400 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyber-magenta peer-checked:after:bg-white"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button onclick="shootSpinBall()" class="bg-gradient-to-r from-cyber-magenta to-pink-500 hover:brightness-110 text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-cyber-magenta/25 flex items-center justify-center gap-2 transition transform active:scale-95">
+                        <i class="fa-solid fa-play"></i> Aylantirib otish
+                    </button>
+                    <button onclick="resetBalls()" class="bg-cyber-card hover:bg-slate-800 text-slate-300 border border-cyber-border font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-trash"></i> Tozalash
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Canvas -->
+            <div class="lg:col-span-8 flex flex-col gap-3">
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">To'plar soni</div>
+                        <div id="tel-ball-count" class="text-lg font-mono font-bold text-cyber-cyan mt-0.5">3</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">O'rtacha burchak tezligi</div>
+                        <div id="tel-ball-omega" class="text-lg font-mono font-bold text-cyber-magenta mt-0.5">0.0 rad/s</div>
+                    </div>
+                    <div class="bg-cyber-panel border border-cyber-border rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Boshqaruv</div>
+                        <div class="text-xs font-semibold text-cyber-orange mt-1">To'pni ushlab oting yoki bosing!</div>
+                    </div>
+                </div>
+
+                <div class="relative flex-1 min-h-[380px] sm:min-h-[450px] bg-cyber-panel border border-cyber-border rounded-2xl overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing">
+                    <canvas id="canvas-balls" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 5: FORMULALAR VA NAZARIYA (FORMULAS & PHYSICS GUIDE)           -->
+        <!-- ===================================================================== -->
+        <section id="module-formulas" class="module-view hidden flex-1 space-y-5 pb-6">
+            <div class="bg-gradient-to-r from-cyber-panel to-cyber-card border border-cyber-border rounded-2xl p-6 shadow-xl">
+                <h2 class="text-xl md:text-2xl font-extrabold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-book-open-reader text-cyber-cyan"></i>
+                    Simulyatorda qo'llanilgan Fizika Qonunlari
+                </h2>
+                <p class="text-sm text-slate-400 mt-1">
+                    Ushbu laboratoriyadagi barcha jismlar harakati real fizik tenglamalar asosida 60 FPS tezlikda hisoblanadi.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Card 1: Projectile -->
+                <div class="bg-cyber-panel border border-cyber-border hover:border-cyber-cyan/50 transition rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono uppercase tracking-wider text-cyber-cyan bg-cyber-cyan/10 px-2.5 py-1 rounded-lg">1. Kinematika</span>
+                        <i class="fa-solid fa-bullseye text-cyber-cyan text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Burchak ostida otilgan jism harakati</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Jismning gorizontal tezligi o'zgarmas (havo qarshiligisiz), vertikal tezligi esa og'irlik kuchi tezlanishi <b>g</b> ta'sirida o'zgaradi.
+                    </p>
+                    <div class="bg-cyber-bg p-3.5 rounded-xl border border-cyber-border font-mono text-xs sm:text-sm text-cyber-cyan space-y-1.5">
+                        <div>x(t) = v₀ · cos(α) · t</div>
+                        <div>y(t) = v₀ · sin(α) · t - ½ · g · t²</div>
+                        <div class="text-cyber-orange">H_max = (v₀² · sin²(α)) / (2g)</div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Rocket -->
+                <div class="bg-cyber-panel border border-cyber-border hover:border-cyber-orange/50 transition rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono uppercase tracking-wider text-cyber-orange bg-cyber-orange/10 px-2.5 py-1 rounded-lg">2. Reaktiv Harakat</span>
+                        <i class="fa-solid fa-rocket text-cyber-orange text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Nyutonning 2-qonuni va Siolkovskiy</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Raketa yoqilg'i sarflagani sayin uning umumiy massasi <b>m(t)</b> kamayadi. Natijada tortish kuchi o'zgarmas bo'lsa ham, raketa tezlanishi <b>a</b> ortib boradi!
+                    </p>
+                    <div class="bg-cyber-bg p-3.5 rounded-xl border border-cyber-border font-mono text-xs sm:text-sm text-cyber-orange space-y-1.5">
+                        <div>F_natija = F_tortish - m(t)·g - F_havo</div>
+                        <div>a(t) = F_natija / (m_quruq + m_yoqilg'i)</div>
+                        <div class="text-cyber-cyan">Δv = v_gaz · ln(m₀ / m₁)</div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Gravity -->
+                <div class="bg-cyber-panel border border-cyber-border hover:border-cyber-magenta/50 transition rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono uppercase tracking-wider text-cyber-magenta bg-cyber-magenta/10 px-2.5 py-1 rounded-lg">3. Butun Olam Tortishish</span>
+                        <i class="fa-solid fa-earth-asia text-cyber-magenta text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Nyuton Gravitatsiya Qonuni</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Har qanday ikki jism o'zaro massalariga to'g'ri proporsional, orasidagi masofa kvadratiga teskari proporsional kuch bilan tortishadi.
+                    </p>
+                    <div class="bg-cyber-bg p-3.5 rounded-xl border border-cyber-border font-mono text-xs sm:text-sm text-cyber-magenta space-y-1.5">
+                        <div>F = G · (M · m) / r²</div>
+                        <div class="text-cyber-cyan">v_orbita = √(G · M / r)</div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Magnus & Spin -->
+                <div class="bg-cyber-panel border border-cyber-border hover:border-blue-400/50 transition rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono uppercase tracking-wider text-blue-400 bg-blue-400/10 px-2.5 py-1 rounded-lg">4. Aylanish & Magnus</span>
+                        <i class="fa-solid fa-futbol text-blue-400 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Magnus Effekti va Elastik To'qnashuv</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        O'z o'qi atrofida aylanayotgan to'p atrofidagi havo bosimi farqi tufayli ko'ndalang kuch hosil bo'ladi va to'p havoda egri chiziq bo'ylab uchadi (futboldagi "quruq barg" zarbasi).
+                    </p>
+                    <div class="bg-cyber-bg p-3.5 rounded-xl border border-cyber-border font-mono text-xs sm:text-sm text-blue-400 space-y-1.5">
+                        <div>F_magnus = S · (ω × v)</div>
+                        <div class="text-cyber-orange">p = m · v  (Impuls saqlanish qonuni)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // GLOBAL STATE & UTILITIES
+        // =========================================================================
+        let activeTab = 'projectile';
+        let timeScale = 1.0;
+        let showVectors = true;
+        let lastFrameTime = performance.now();
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+            // Update tab buttons
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('active', 'bg-cyber-cyan/15', 'text-cyber-cyan', 'border-cyber-cyan/40', 'glow-cyan');
+                btn.classList.add('text-slate-400', 'border-transparent');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'bg-cyber-cyan/15', 'text-cyber-cyan', 'border-cyber-cyan/40', 'glow-cyan');
+                activeBtn.classList.remove('text-slate-400', 'border-transparent');
+            }
+
+            // Show/Hide sections
+            document.querySelectorAll('.module-view').forEach(sec => sec.classList.add('hidden'));
+            const activeSec = document.getElementById(`module-${tabName}`);
+            if (activeSec) activeSec.classList.remove('hidden');
+
+            // Resize canvases immediately on tab switch
+            resizeAllCanvases();
+            if (tabName === 'gravity' && gravityPlanets.length === 0) {
+                loadGravityPreset('circular');
+            }
+            if (tabName === 'balls' && ballsList.length === 0) {
+                initDefaultBalls();
+            }
+        }
+
+        function setTimeScale(scale) {
+            timeScale = scale;
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                if (parseFloat(btn.dataset.scale) === scale) {
+                    btn.classList.add('bg-cyber-cyan', 'text-cyber-bg', 'font-bold');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('bg-cyber-cyan', 'text-cyber-bg', 'font-bold');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+        }
+
+        function toggleVectors() {
+            showVectors = !showVectors;
+            const btn = document.getElementById('btn-vectors');
+            if (showVectors) {
+                btn.classList.add('bg-cyber-cyan/20', 'text-cyber-cyan', 'border-cyber-cyan/40');
+                btn.classList.remove('bg-cyber-card', 'text-slate-400', 'border-cyber-border');
+                btn.innerHTML = '<i class="fa-solid fa-arrows-up-down-left-right"></i><span>Vektorlar: YOQ</span>';
+            } else {
+                btn.classList.remove('bg-cyber-cyan/20', 'text-cyber-cyan', 'border-cyber-cyan/40');
+                btn.classList.add('bg-cyber-card', 'text-slate-400', 'border-cyber-border');
+                btn.innerHTML = '<i class="fa-solid fa-arrows-up-down-left-right"></i><span>Vektorlar: O\'CH</span>';
+            }
+        }
+
+        function drawVector(ctx, x, y, vx, vy, color, scale = 1.5, label = '') {
+            if (!showVectors) return;
+            const len = Math.hypot(vx, vy);
+            if (len < 1) return;
+            const endX = x + vx * scale;
+            const endY = y + vy * scale;
+            const angle = Math.atan2(endY - y, endX - x);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+
+            // Arrowhead
+            const headLen = 7;
+            ctx.beginPath();
+            ctx.moveTo(endX, endY);
+            ctx.lineTo(endX - headLen * Math.cos(angle - Math.PI / 6), endY - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endX - headLen * Math.cos(angle + Math.PI / 6), endY - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                ctx.font = '600 10px JetBrains Mono';
+                ctx.fillText(label, endX + 5, endY - 5);
+            }
+            ctx.restore();
+        }
+
+        function drawGrid(ctx, w, h, spacing = 40) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(31, 45, 74, 0.45)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += spacing) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = 0; y < h; y += spacing) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // MODULE 1: PROJECTILE & TRAJECTORY
+        // =========================================================================
+        const projCanvas = document.getElementById('canvas-projectile');
+        const projCtx = projCanvas.getContext('2d');
+        let projGravity = 9.81;
+        let projObjType = 'cannonball';
+        let projectiles = [];
+        let projTrails = [];
+
+        const projObjectProps = {
+            cannonball: { emoji: '⚫', radius: 9, drag: 0.002, color: '#00f5d4' },
+            basketball: { emoji: '🏀', radius: 12, drag: 0.006, color: '#ffbe0b' },
+            arrow:      { emoji: '🏹', radius: 8, drag: 0.001, color: '#ff006e' },
+            watermelon: { emoji: '🍉', radius: 13, drag: 0.008, color: '#10b981' }
+        };
+
+        function projSelectObj(type) {
+            projObjType = type;
+            document.querySelectorAll('.proj-obj-btn').forEach(b => {
+                if (b.dataset.obj === type) {
+                    b.classList.add('active', 'bg-cyber-cyan/20', 'border-cyber-cyan', 'text-cyber-cyan');
+                    b.classList.remove('bg-cyber-card', 'border-cyber-border', 'text-slate-400');
+                } else {
+                    b.classList.remove('active', 'bg-cyber-cyan/20', 'border-cyber-cyan', 'text-cyber-cyan');
+                    b.classList.add('bg-cyber-card', 'border-cyber-border', 'text-slate-400');
+                }
+            });
+        }
+
+        function setProjGravity(g, btn) {
+            projGravity = g;
+            document.getElementById('val-proj-grav').innerText = `${g} m/s²`;
+            document.querySelectorAll('.proj-grav-btn').forEach(b => {
+                b.classList.remove('bg-cyber-magenta/20', 'border-cyber-magenta', 'text-cyber-magenta');
+                b.classList.add('bg-cyber-bg', 'border-cyber-border', 'text-slate-400');
+            });
+            btn.classList.add('bg-cyber-magenta/20', 'border-cyber-magenta', 'text-cyber-magenta');
+            btn.classList.remove('bg-cyber-bg', 'border-cyber-border', 'text-slate-400');
+        }
+
+        function updateProjUI() {
+            const angle = document.getElementById('inp-proj-angle').value;
+            const vel = document.getElementById('inp-proj-vel').value;
+            document.getElementById('val-proj-angle').innerText = `${angle}°`;
+            document.getElementById('val-proj-vel').innerText = `${vel} m/s`;
+        }
+
+        function fireProjectile() {
+            const angleDeg = parseFloat(document.getElementById('inp-proj-angle').value);
+            const v0 = parseFloat(document.getElementById('inp-proj-vel').value);
+            const hasDrag = document.getElementById('inp-proj-drag').checked;
+            const rad = (angleDeg * Math.PI) / 180;
+            const props = projObjectProps[projObjType];
+
+            const newProj = {
+                x: 0, // meters
+                y: 0, // meters above ground
+                vx: v0 * Math.cos(rad),
+                vy: v0 * Math.sin(rad),
+                maxH: 0,
+                time: 0,
+                active: true,
+                type: projObjType,
+                color: props.color,
+                dragCoeff: hasDrag ? props.drag : 0,
+                trail: [{ x: 0, y: 0 }]
+            };
+            projectiles.push(newProj);
+        }
+
+        function clearProjectiles() {
+            projectiles = [];
+            document.getElementById('tel-proj-height').innerText = '0.0 m';
+            document.getElementById('tel-proj-range').innerText = '0.0 m';
+            document.getElementById('tel-proj-time').innerText = '0.00 s';
+            document.getElementById('tel-proj-speed').innerText = '0.0 m/s';
+        }
+
+        function updateAndDrawProjectile(dt) {
+            const w = projCanvas.width;
+            const h = projCanvas.height;
+            projCtx.clearRect(0, 0, w, h);
+
+            drawGrid(projCtx, w, h, 40);
+
+            const groundY = h - 42;
+            const originX = 55;
+            const ppm = Math.max(4, Math.min(8, w / 140)); // pixels per meter scale
+
+            // Draw Ground
+            projCtx.fillStyle = '#0f172a';
+            projCtx.fillRect(0, groundY, w, h - groundY);
+            projCtx.strokeStyle = '#00f5d4';
+            projCtx.lineWidth = 2;
+            projCtx.beginPath();
+            projCtx.moveTo(0, groundY);
+            projCtx.lineTo(w, groundY);
+            projCtx.stroke();
+
+            // Distance markers along ground
+            projCtx.fillStyle = '#64748b';
+            projCtx.font = '10px JetBrains Mono';
+            for (let m = 0; m <= 200; m += 20) {
+                const px = originX + m * ppm;
+                if (px > w - 20) break;
+                projCtx.fillRect(px, groundY, 1, 6);
+                projCtx.fillText(`${m}m`, px - 10, groundY + 18);
+            }
+
+            // Draw Predicted Dotted Trajectory
+            const angleDeg = parseFloat(document.getElementById('inp-proj-angle').value);
+            const v0 = parseFloat(document.getElementById('inp-proj-vel').value);
+            const rad = (angleDeg * Math.PI) / 180;
+            projCtx.save();
+            projCtx.setLineDash([4, 6]);
+            projCtx.strokeStyle = 'rgba(0, 245, 212, 0.35)';
+            projCtx.lineWidth = 1.5;
+            projCtx.beginPath();
+            for (let t = 0; t <= 15; t += 0.15) {
+                const px = originX + (v0 * Math.cos(rad) * t) * ppm;
+                const py = groundY - (v0 * Math.sin(rad) * t - 0.5 * projGravity * t * t) * ppm;
+                if (t === 0) projCtx.moveTo(px, py);
+                else projCtx.lineTo(px, py);
+                if (py > groundY) break;
+            }
+            projCtx.stroke();
+            projCtx.restore();
+
+            // Draw Cannon
+            projCtx.save();
+            projCtx.translate(originX, groundY);
+            projCtx.rotate(-rad);
+            projCtx.fillStyle = '#1e293b';
+            projCtx.strokeStyle = '#00f5d4';
+            projCtx.lineWidth = 2;
+            projCtx.beginPath();
+            projCtx.roundRect(-8, -9, 44, 18, 5);
+            projCtx.fill();
+            projCtx.stroke();
+            projCtx.restore();
+
+            // Cannon Base Wheel
+            projCtx.fillStyle = '#00f5d4';
+            projCtx.beginPath();
+            projCtx.arc(originX, groundY, 11, 0, Math.PI * 2);
+            projCtx.fill();
+            projCtx.fillStyle = '#0a0e17';
+            projCtx.beginPath();
+            projCtx.arc(originX, groundY, 5, 0, Math.PI * 2);
+            projCtx.fill();
+
+            // Update and Render Projectiles
+            projectiles.forEach(p => {
+                if (p.active) {
+                    const steps = 4;
+                    const subDt = dt / steps;
+                    for (let i = 0; i < steps; i++) {
+                        const speed = Math.hypot(p.vx, p.vy);
+                        const ax = -p.dragCoeff * speed * p.vx;
+                        const ay = -projGravity - p.dragCoeff * speed * p.vy;
+
+                        p.vx += ax * subDt;
+                        p.vy += ay * subDt;
+                        p.x += p.vx * subDt;
+                        p.y += p.vy * subDt;
+                        p.time += subDt;
+
+                        if (p.y > p.maxH) p.maxH = p.y;
+
+                        if (p.y <= 0 && p.time > 0.05) {
+                            p.y = 0;
+                            p.active = false;
+                            break;
+                        }
+                    }
+                    p.trail.push({ x: p.x, y: p.y });
+
+                    // Update Telemetry with latest active projectile
+                    document.getElementById('tel-proj-height').innerText = `${p.maxH.toFixed(1)} m`;
+                    document.getElementById('tel-proj-range').innerText = `${p.x.toFixed(1)} m`;
+                    document.getElementById('tel-proj-time').innerText = `${p.time.toFixed(2)} s`;
+                    document.getElementById('tel-proj-speed').innerText = `${Math.hypot(p.vx, p.vy).toFixed(1)} m/s`;
+                }
+
+                // Draw Trail
+                if (p.trail.length > 1) {
+                    projCtx.strokeStyle = p.color;
+                    projCtx.lineWidth = 2.5;
+                    projCtx.beginPath();
+                    p.trail.forEach((pt, idx) => {
+                        const sx = originX + pt.x * ppm;
+                        const sy = groundY - pt.y * ppm;
+                        if (idx === 0) projCtx.moveTo(sx, sy);
+                        else projCtx.lineTo(sx, sy);
+                    });
+                    projCtx.stroke();
+                }
+
+                // Draw Projectile
+                const screenX = originX + p.x * ppm;
+                const screenY = groundY - p.y * ppm;
+                projCtx.font = '20px sans-serif';
+                projCtx.textAlign = 'center';
+                projCtx.textBaseline = 'middle';
+                projCtx.fillText(projObjectProps[p.type].emoji, screenX, screenY);
+
+                // Velocity Vectors
+                if (p.active) {
+                    drawVector(projCtx, screenX, screenY, p.vx, 0, '#00f5d4', 1.2, 'Vx');
+                    drawVector(projCtx, screenX, screenY, 0, -p.vy, '#ff006e', 1.2, 'Vy');
+                }
+            });
+        }
+
+        // =========================================================================
+        // MODULE 2: ROCKET LAUNCH & PROPULSION
+        // =========================================================================
+        const rktCanvas = document.getElementById('canvas-rocket');
+        const rktCtx = rktCanvas.getContext('2d');
+
+        let rocket = {
+            x: 0,
+            y: 0, // altitude in meters
+            vx: 0,
+            vy: 0,
+            acc: 0,
+            fuel: 1200,
+            maxFuel: 1200,
+            dryMass: 1000,
+            thrust: 35000,
+            tiltDeg: 0,
+            launched: false,
+            crashed: false,
+            particles: []
+        };
+
+        function updateRocketUI() {
+            const thrust = parseFloat(document.getElementById('inp-rkt-thrust').value);
+            const dryMass = parseFloat(document.getElementById('inp-rkt-mass').value);
+            const fuel = parseFloat(document.getElementById('inp-rkt-fuel').value);
+            const tilt = parseFloat(document.getElementById('inp-rkt-tilt').value);
+
+            document.getElementById('val-rkt-thrust').innerText = `${thrust.toLocaleString()} N`;
+            document.getElementById('val-rkt-mass').innerText = `${dryMass.toLocaleString()} kg`;
+            document.getElementById('val-rkt-fuel').innerText = `${fuel.toLocaleString()} kg`;
+            document.getElementById('val-rkt-tilt').innerText = `${tilt}°`;
+
+            if (!rocket.launched) {
+                rocket.thrust = thrust;
+                rocket.dryMass = dryMass;
+                rocket.fuel = fuel;
+                rocket.maxFuel = fuel;
+                rocket.tiltDeg = tilt;
+            }
+
+            const totalWeight = (dryMass + fuel) * 9.81;
+            const twr = thrust / totalWeight;
+            const twrEl = document.getElementById('val-rkt-twr');
+            twrEl.innerText = twr.toFixed(2);
+            twrEl.className = twr > 1.0
+                ? 'text-base font-mono font-bold text-emerald-400'
+                : 'text-base font-mono font-bold text-cyber-magenta';
+        }
+
+        function launchRocket() {
+            if (rocket.crashed) resetRocket();
+            rocket.thrust = parseFloat(document.getElementById('inp-rkt-thrust').value);
+            rocket.dryMass = parseFloat(document.getElementById('inp-rkt-mass').value);
+            if (!rocket.launched) {
+                rocket.fuel = parseFloat(document.getElementById('inp-rkt-fuel').value);
+                rocket.maxFuel = rocket.fuel;
+            }
+            rocket.tiltDeg = parseFloat(document.getElementById('inp-rkt-tilt').value);
+            rocket.launched = true;
+            setRocketBadge("Ko'tarilish (Dvigatel faol)", "text-cyber-orange bg-cyber-orange/15 border-cyber-orange/40");
+        }
+
+        function resetRocket() {
+            rocket.x = 0;
+            rocket.y = 0;
+            rocket.vx = 0;
+            rocket.vy = 0;
+            rocket.acc = 0;
+            rocket.launched = false;
+            rocket.crashed = false;
+            rocket.particles = [];
+            updateRocketUI();
+            setRocketBadge("Tayyor", "text-cyber-cyan bg-cyber-cyan/10 border-cyber-cyan/30");
+            document.getElementById('tel-rkt-alt').innerText = '0 m';
+            document.getElementById('tel-rkt-vel').innerText = '0.0 m/s';
+            document.getElementById('tel-rkt-acc').innerText = '0.0 m/s²';
+            document.getElementById('tel-rkt-fuel-pct').innerText = '100%';
+            document.getElementById('bar-rkt-fuel').style.width = '100%';
+        }
+
+        function setRocketBadge(text, classes) {
+            const badge = document.getElementById('rocket-status-badge');
+            badge.innerText = text;
+            badge.className = `text-xs font-mono border px-2.5 py-0.5 rounded-full ${classes}`;
+        }
+
+        function updateAndDrawRocket(dt) {
+            const w = rktCanvas.width;
+            const h = rktCanvas.height;
+
+            // Sky gradient changing with altitude
+            const altRatio = Math.min(1, rocket.y / 25000);
+            const grad = rktCtx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, altRatio > 0.4 ? '#02040a' : '#091224');
+            grad.addColorStop(1, altRatio > 0.7 ? '#091224' : '#132442');
+            rktCtx.fillStyle = grad;
+            rktCtx.fillRect(0, 0, w, h);
+
+            // Stars appear as altitude rises
+            if (altRatio > 0.15) {
+                rktCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.85, altRatio)})`;
+                for (let i = 0; i < 45; i++) {
+                    const sx = (i * 197) % w;
+                    const sy = ((i * 313) + rocket.y * 0.05) % h;
+                    rktCtx.fillRect(sx, sy, (i % 2) + 1, (i % 2) + 1);
+                }
+            }
+
+            // Physics step
+            if (rocket.launched && !rocket.crashed) {
+                rocket.tiltDeg = parseFloat(document.getElementById('inp-rkt-tilt').value);
+                rocket.thrust = parseFloat(document.getElementById('inp-rkt-thrust').value);
+
+                const totalMass = rocket.dryMass + rocket.fuel;
+                const burnRate = rocket.thrust / 1400; // kg/s proportional to thrust
+                let activeThrust = 0;
+
+                if (rocket.fuel > 0) {
+                    activeThrust = rocket.thrust;
+                    rocket.fuel = Math.max(0, rocket.fuel - burnRate * dt);
+                    if (rocket.fuel === 0) {
+                        setRocketBadge("Yoqilg'i tugadi (Inersiya)", "text-cyber-magenta bg-cyber-magenta/15 border-cyber-magenta/40");
+                    }
+                } else if (rocket.vy < 0 && rocket.y > 0) {
+                    setRocketBadge("Erkin tushish!", "text-red-400 bg-red-500/15 border-red-500/40");
+                }
+
+                // Air density decreases exponentially with altitude
+                const airDensity = Math.exp(-rocket.y / 8500);
+                const speed = Math.hypot(rocket.vx, rocket.vy);
+                const dragForce = 0.25 * airDensity * speed * speed;
+                const dragX = speed > 0 ? -dragForce * (rocket.vx / speed) : 0;
+                const dragY = speed > 0 ? -dragForce * (rocket.vy / speed) : 0;
+
+                const tiltRad = (rocket.tiltDeg * Math.PI) / 180;
+                const fx = activeThrust * Math.sin(tiltRad) + dragX;
+                const fy = activeThrust * Math.cos(tiltRad) - totalMass * 9.81 + dragY;
+
+                const ax = fx / totalMass;
+                const ay = fy / totalMass;
+
+                // Prevent sinking into launchpad if thrust < weight
+                if (rocket.y <= 0 && ay < 0) {
+                    rocket.y = 0;
+                    rocket.vy = 0;
+                    rocket.vx = 0;
+                    rocket.acc = 0;
+                    if (activeThrust > 0) {
+                        setRocketBadge("Tortish kuchi yetarli emas!", "text-amber-400 bg-amber-500/15 border-amber-500/40");
+                    }
+                } else {
+                    rocket.vx += ax * dt;
+                    rocket.vy += ay * dt;
+                    rocket.x += rocket.vx * dt;
+                    rocket.y += rocket.vy * dt;
+                    rocket.acc = Math.hypot(ax, ay) * (ay >= 0 ? 1 : -1);
+                }
+
+                // Exhaust particles
+                if (activeThrust > 0) {
+                    for (let i = 0; i < 4; i++) {
+                        rocket.particles.push({
+                            x: rocket.x + (Math.random() - 0.5) * 2,
+                            y: rocket.y,
+                            vx: -Math.sin(tiltRad) * 18 + (Math.random() - 0.5) * 8,
+                            vy: -Math.cos(tiltRad) * 25 - Math.random() * 15,
+                            life: 1.0,
+                            size: 4 + Math.random() * 5
+                        });
+                    }
+                }
+
+                // Landing / Crash check
+                if (rocket.y < 0) {
+                    rocket.y = 0;
+                    rocket.crashed = true;
+                    const impactSpeed = Math.abs(rocket.vy);
+                    if (impactSpeed < 12) {
+                        setRocketBadge("Muvaffaqiyatli qo'nish!", "text-emerald-400 bg-emerald-500/15 border-emerald-500/40");
+                    } else {
+                        setRocketBadge(`Qulash! (${impactSpeed.toFixed(0)} m/s)`, "text-red-400 bg-red-500/20 border-red-500/40");
+                    }
+                    rocket.vx = 0;
+                    rocket.vy = 0;
+                }
+
+                // Telemetry updates
+                document.getElementById('tel-rkt-alt').innerText = rocket.y > 1000
+                    ? `${(rocket.y / 1000).toFixed(2)} km`
+                    : `${Math.round(rocket.y)} m`;
+                document.getElementById('tel-rkt-vel').innerText = `${Math.hypot(rocket.vx, rocket.vy).toFixed(1)} m/s`;
+                document.getElementById('tel-rkt-acc').innerText = `${rocket.acc.toFixed(1)} m/s²`;
+                const fuelPct = Math.round((rocket.fuel / rocket.maxFuel) * 100);
+                document.getElementById('tel-rkt-fuel-pct').innerText = `${fuelPct}%`;
+                document.getElementById('bar-rkt-fuel').style.width = `${fuelPct}%`;
+
+                // Zone indicator
+                const zoneEl = document.getElementById('rkt-zone-label');
+                if (rocket.y < 12000) zoneEl.innerText = 'Troposfera (0 - 12 km)';
+                else if (rocket.y < 50000) zoneEl.innerText = 'Stratosfera (12 - 50 km)';
+                else zoneEl.innerText = 'Koinot chegarasi (> 50 km)';
+            }
+
+            // Camera follows rocket vertically
+            const groundScreenBase = h - 55;
+            const ppm = 2.5;
+            const cameraOffsetY = Math.max(0, (rocket.y * ppm) - (h * 0.45));
+            const cameraOffsetX = rocket.x * ppm;
+
+            // Altitude ruler lines
+            rktCtx.strokeStyle = 'rgba(0, 245, 212, 0.12)';
+            rktCtx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+            rktCtx.font = '10px JetBrains Mono';
+            const startAlt = Math.floor(cameraOffsetY / ppm / 50) * 50;
+            for (let a = startAlt; a < startAlt + 350; a += 50) {
+                const sy = groundScreenBase - (a * ppm - cameraOffsetY);
+                if (sy < 0 || sy > h) continue;
+                rktCtx.beginPath();
+                rktCtx.moveTo(0, sy);
+                rktCtx.lineTo(w, sy);
+                rktCtx.stroke();
+                rktCtx.fillText(`${a} m`, 12, sy - 4);
+            }
+
+            // Draw Ground & Launchpad
+            const groundY = groundScreenBase + cameraOffsetY;
+            if (groundY < h + 50) {
+                rktCtx.fillStyle = '#0f172a';
+                rktCtx.fillRect(0, groundY, w, h - groundY + 50);
+                rktCtx.strokeStyle = '#00f5d4';
+                rktCtx.lineWidth = 2;
+                rktCtx.beginPath();
+                rktCtx.moveTo(0, groundY);
+                rktCtx.lineTo(w, groundY);
+                rktCtx.stroke();
+
+                // Launch tower
+                const padX = w / 2 - cameraOffsetX;
+                rktCtx.strokeStyle = '#334155';
+                rktCtx.lineWidth = 3;
+                rktCtx.strokeRect(padX - 35, groundY - 75, 14, 75);
+            }
+
+            // Draw Exhaust Particles
+            rocket.particles.forEach((p, idx) => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 1.8;
+                if (p.life <= 0) {
+                    rocket.particles.splice(idx, 1);
+                    return;
+                }
+                const px = w / 2 + (p.x * ppm - cameraOffsetX);
+                const py = groundScreenBase - (p.y * ppm - cameraOffsetY);
+                rktCtx.fillStyle = p.life > 0.5
+                    ? `rgba(255, 190, 11, ${p.life})`
+                    : `rgba(255, 0, 110, ${p.life * 0.8})`;
+                rktCtx.beginPath();
+                rktCtx.arc(px, py, p.size * p.life, 0, Math.PI * 2);
+                rktCtx.fill();
+            });
+
+            // Draw Rocket Body
+            const rktScreenX = w / 2;
+            const rktScreenY = groundScreenBase - (rocket.y * ppm - cameraOffsetY);
+            const tiltRad = (rocket.tiltDeg * Math.PI) / 180;
+
+            rktCtx.save();
+            rktCtx.translate(rktScreenX, rktScreenY);
+            rktCtx.rotate(tiltRad);
+
+            // Fins
+            rktCtx.fillStyle = '#ff006e';
+            rktCtx.beginPath();
+            rktCtx.moveTo(-12, -5);
+            rktCtx.lineTo(-22, 4);
+            rktCtx.lineTo(-12, 0);
+            rktCtx.moveTo(12, -5);
+            rktCtx.lineTo(22, 4);
+            rktCtx.lineTo(12, 0);
+            rktCtx.fill();
+
+            // Fuselage
+            rktCtx.fillStyle = '#f8fafc';
+            rktCtx.beginPath();
+            rktCtx.roundRect(-12, -58, 24, 58, [12, 12, 2, 2]);
+            rktCtx.fill();
+
+            // Nose Cone
+            rktCtx.fillStyle = '#00f5d4';
+            rktCtx.beginPath();
+            rktCtx.moveTo(-12, -46);
+            rktCtx.quadraticCurveTo(0, -76, 12, -46);
+            rktCtx.fill();
+
+            // Window
+            rktCtx.fillStyle = '#0a0e17';
+            rktCtx.beginPath();
+            rktCtx.arc(0, -32, 6, 0, Math.PI * 2);
+            rktCtx.fill();
+            rktCtx.strokeStyle = '#00f5d4';
+            rktCtx.lineWidth = 1.5;
+            rktCtx.stroke();
+
+            rktCtx.restore();
+
+            // Force Vectors on Rocket
+            if (rocket.launched && !rocket.crashed) {
+                drawVector(rktCtx, rktScreenX, rktScreenY - 30, 0, -rocket.vy * 0.8, '#00f5d4', 1, 'V');
+            }
+        }
+
+        // =========================================================================
+        // MODULE 3: GRAVITY & PLANETARY ORBITS
+        // =========================================================================
+        const gravCanvas = document.getElementById('canvas-gravity');
+        const gravCtx = gravCanvas.getContext('2d');
+        let gravityStars = [];
+        let gravityPlanets = [];
+        let gravPaused = false;
+        let gravDragStart = null;
+        let gravDragCurr = null;
+
+        function updateGravityMass() {
+            const m = parseFloat(document.getElementById('inp-grav-mass').value);
+            document.getElementById('val-grav-mass').innerText = m;
+            if (gravityStars.length > 0) {
+                gravityStars[0].mass = m;
+            }
+        }
+
+        function toggleGravityPause() {
+            gravPaused = !gravPaused;
+            const btn = document.getElementById('btn-grav-pause');
+            const status = document.getElementById('tel-grav-status');
+            if (gravPaused) {
+                btn.innerHTML = '<i class="fa-solid fa-play"></i> Davom etish';
+                status.innerText = 'Pauzada';
+                status.className = 'text-lg font-mono font-bold text-cyber-orange mt-0.5';
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> Pauza';
+                status.innerText = 'Simulyatsiya faol';
+                status.className = 'text-lg font-mono font-bold text-emerald-400 mt-0.5';
+            }
+        }
+
+        function clearPlanets() {
+            gravityPlanets = [];
+            document.getElementById('tel-grav-count').innerText = gravityStars.length;
+        }
+
+        function loadGravityPreset(type) {
+            const w = gravCanvas.width || 700;
+            const h = gravCanvas.height || 450;
+            const cx = w / 2;
+            const cy = h / 2;
+            const starMass = parseFloat(document.getElementById('inp-grav-mass').value);
+
+            gravityStars = [];
+            gravityPlanets = [];
+
+            if (type === 'circular') {
+                gravityStars.push({ x: cx, y: cy, vx: 0, vy: 0, mass: starMass, radius: 22, fixed: true, color: '#ffbe0b' });
+                const r = 135;
+                const v = Math.sqrt(starMass / r);
+                gravityPlanets.push({ x: cx, y: cy - r, vx: v, vy: 0, mass: 10, radius: 7, color: '#00f5d4', trail: [] });
+                const r2 = 200;
+                const v2 = Math.sqrt(starMass / r2);
+                gravityPlanets.push({ x: cx + r2, y: cy, vx: 0, vy: v2, mass: 12, radius: 8, color: '#ff006e', trail: [] });
+            } else if (type === 'elliptical') {
+                gravityStars.push({ x: cx - 40, y: cy, vx: 0, vy: 0, mass: starMass, radius: 22, fixed: true, color: '#ffbe0b' });
+                const r = 180;
+                const v = Math.sqrt(starMass / r) * 0.72;
+                gravityPlanets.push({ x: cx - 40 + r, y: cy, vx: 0, vy: v, mass: 10, radius: 8, color: '#00f5d4', trail: [] });
+            } else if (type === 'binary') {
+                const m = 3200;
+                const d = 70;
+                const v = Math.sqrt(m / (4 * d));
+                gravityStars.push({ x: cx - d, y: cy, vx: 0, vy: v, mass: m, radius: 16, fixed: false, color: '#ffbe0b', trail: [] });
+                gravityStars.push({ x: cx + d, y: cy, vx: 0, vy: -v, mass: m, radius: 16, fixed: false, color: '#ff006e', trail: [] });
+                gravityPlanets.push({ x: cx, y: cy - 210, vx: 5.5, vy: 0, mass: 5, radius: 6, color: '#00f5d4', trail: [] });
+            } else if (type === 'slingshot') {
+                gravityStars.push({ x: cx, y: cy, vx: 0, vy: 0, mass: starMass * 1.3, radius: 22, fixed: true, color: '#ffbe0b' });
+                gravityPlanets.push({ x: cx - 260, y: cy + 85, vx: 5.4, vy: -0.6, mass: 5, radius: 7, color: '#00f5d4', trail: [] });
+            }
+            document.getElementById('tel-grav-count').innerText = gravityStars.length + gravityPlanets.length;
+        }
+
+        // Pointer drag to launch new planet
+        gravCanvas.addEventListener('pointerdown', (e) => {
+            const rect = gravCanvas.getBoundingClientRect();
+            gravDragStart = {
+                x: (e.clientX - rect.left) * (gravCanvas.width / rect.width),
+                y: (e.clientY - rect.top) * (gravCanvas.height / rect.height)
+            };
+            gravDragCurr = { ...gravDragStart };
+        });
+
+        gravCanvas.addEventListener('pointermove', (e) => {
+            if (!gravDragStart) return;
+            const rect = gravCanvas.getBoundingClientRect();
+            gravDragCurr = {
+                x: (e.clientX - rect.left) * (gravCanvas.width / rect.width),
+                y: (e.clientY - rect.top) * (gravCanvas.height / rect.height)
+            };
+        });
+
+        gravCanvas.addEventListener('pointerup', () => {
+            if (!gravDragStart || !gravDragCurr) return;
+            const vx = (gravDragStart.x - gravDragCurr.x) * 0.05;
+            const vy = (gravDragStart.y - gravDragCurr.y) * 0.05;
+            const colors = ['#00f5d4', '#ff006e', '#3a86ff', '#a855f7', '#10b981'];
+            gravityPlanets.push({
+                x: gravDragStart.x,
+                y: gravDragStart.y,
+                vx: vx,
+                vy: vy,
+                mass: 10,
+                radius: 7,
+                color: colors[gravityPlanets.length % colors.length],
+                trail: []
+            });
+            document.getElementById('tel-grav-count').innerText = gravityStars.length + gravityPlanets.length;
+            gravDragStart = null;
+            gravDragCurr = null;
+        });
+
+        function updateAndDrawGravity(dt) {
+            const w = gravCanvas.width;
+            const h = gravCanvas.height;
+            gravCtx.fillStyle = '#050811';
+            gravCtx.fillRect(0, 0, w, h);
+
+            // Subtle background stars
+            gravCtx.fillStyle = 'rgba(255,255,255,0.25)';
+            for (let i = 0; i < 40; i++) {
+                gravCtx.fillRect((i * 173) % w, (i * 293) % h, 1.5, 1.5);
+            }
+
+            const maxTrail = parseInt(document.getElementById('inp-grav-trail').value);
+
+            if (!gravPaused) {
+                const subSteps = 5;
+                const stepDt = (dt * 60) / subSteps;
+
+                for (let s = 0; s < subSteps; s++) {
+                    // Star-star gravity (for binary system)
+                    for (let i = 0; i < gravityStars.length; i++) {
+                        const s1 = gravityStars[i];
+                        if (s1.fixed) continue;
+                        for (let j = 0; j < gravityStars.length; j++) {
+                            if (i === j) continue;
+                            const s2 = gravityStars[j];
+                            const dx = s2.x - s1.x;
+                            const dy = s2.y - s1.y;
+                            const distSq = Math.max(900, dx * dx + dy * dy);
+                            const dist = Math.sqrt(distSq);
+                            const force = s2.mass / distSq;
+                            s1.vx += force * (dx / dist) * stepDt;
+                            s1.vy += force * (dy / dist) * stepDt;
+                        }
+                    }
+
+                    gravityStars.forEach(st => {
+                        if (!st.fixed) {
+                            st.x += st.vx * stepDt;
+                            st.y += st.vy * stepDt;
+                        }
+                    });
+
+                    // Planets attracted by stars
+                    for (let i = gravityPlanets.length - 1; i >= 0; i--) {
+                        const p = gravityPlanets[i];
+                        let absorbed = false;
+
+                        for (const star of gravityStars) {
+                            const dx = star.x - p.x;
+                            const dy = star.y - p.y;
+                            const distSq = dx * dx + dy * dy;
+                            const dist = Math.sqrt(distSq);
+
+                            if (dist < star.radius + p.radius * 0.5) {
+                                absorbed = true;
+                                break;
+                            }
+
+                            const acc = star.mass / Math.max(400, distSq);
+                            p.vx += acc * (dx / dist) * stepDt;
+                            p.vy += acc * (dy / dist) * stepDt;
+                        }
+
+                        if (absorbed) {
+                            gravityPlanets.splice(i, 1);
+                            document.getElementById('tel-grav-count').innerText = gravityStars.length + gravityPlanets.length;
+                            continue;
+                        }
+
+                        p.x += p.vx * stepDt;
+                        p.y += p.vy * stepDt;
+                    }
+                }
+
+                // Record trails
+                gravityPlanets.forEach(p => {
+                    p.trail.push({ x: p.x, y: p.y });
+                    if (p.trail.length > maxTrail) p.trail.shift();
+                });
+                gravityStars.forEach(st => {
+                    if (st.trail) {
+                        st.trail.push({ x: st.x, y: st.y });
+                        if (st.trail.length > maxTrail) st.trail.shift();
+                    }
+                });
+            }
+
+            // Draw Stars & Trails
+            gravityStars.forEach(st => {
+                if (st.trail && st.trail.length > 1) {
+                    gravCtx.strokeStyle = st.color;
+                    gravCtx.lineWidth = 1.5;
+                    gravCtx.beginPath();
+                    st.trail.forEach((pt, idx) => {
+                        if (idx === 0) gravCtx.moveTo(pt.x, pt.y);
+                        else gravCtx.lineTo(pt.x, pt.y);
+                    });
+                    gravCtx.stroke();
+                }
+
+                // Glow
+                const glow = gravCtx.createRadialGradient(st.x, st.y, 4, st.x, st.y, st.radius * 2.5);
+                glow.addColorStop(0, st.color);
+                glow.addColorStop(1, 'rgba(255, 190, 11, 0)');
+                gravCtx.fillStyle = glow;
+                gravCtx.beginPath();
+                gravCtx.arc(st.x, st.y, st.radius * 2.5, 0, Math.PI * 2);
+                gravCtx.fill();
+
+                gravCtx.fillStyle = '#fff';
+                gravCtx.beginPath();
+                gravCtx.arc(st.x, st.y, st.radius * 0.75, 0, Math.PI * 2);
+                gravCtx.fill();
+            });
+
+            // Draw Planets
+            gravityPlanets.forEach(p => {
+                if (p.trail.length > 1) {
+                    gravCtx.strokeStyle = p.color;
+                    gravCtx.lineWidth = 2;
+                    gravCtx.beginPath();
+                    p.trail.forEach((pt, idx) => {
+                        if (idx === 0) gravCtx.moveTo(pt.x, pt.y);
+                        else gravCtx.lineTo(pt.x, pt.y);
+                    });
+                    gravCtx.stroke();
+                }
+
+                gravCtx.fillStyle = p.color;
+                gravCtx.beginPath();
+                gravCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                gravCtx.fill();
+
+                drawVector(gravCtx, p.x, p.y, p.vx * 8, p.vy * 8, '#00f5d4', 1);
+            });
+
+            // Draw Slingshot Launch Line when dragging
+            if (gravDragStart && gravDragCurr) {
+                gravCtx.strokeStyle = '#00f5d4';
+                gravCtx.setLineDash([5, 5]);
+                gravCtx.lineWidth = 2;
+                gravCtx.beginPath();
+                gravCtx.moveTo(gravDragStart.x, gravDragStart.y);
+                gravCtx.lineTo(gravDragCurr.x, gravDragCurr.y);
+                gravCtx.stroke();
+                gravCtx.setLineDash([]);
+
+                // Launch arrow
+                const vx = (gravDragStart.x - gravDragCurr.x);
+                const vy = (gravDragStart.y - gravDragCurr.y);
+                drawVector(gravCtx, gravDragStart.x, gravDragStart.y, vx, vy, '#ffbe0b', 1, 'v₀');
+            }
+        }
+
+        // =========================================================================
+        // MODULE 4: BALLS, COLLISIONS & SPIN (MAGNUS EFFECT)
+        // =========================================================================
+        const ballCanvas = document.getElementById('canvas-balls');
+        const ballCtx = ballCanvas.getContext('2d');
+        let ballsList = [];
+        let selectedBallMaterial = 'rubber';
+        let grabbedBall = null;
+        let lastPointerPos = null;
+
+        const ballMaterials = {
+            rubber:   { radius: 22, mass: 1.5, restitution: 0.85, color: '#ff006e', stripe: '#ffbe0b' },
+            steel:    { radius: 20, mass: 6.0, restitution: 0.55, color: '#94a3b8', stripe: '#00f5d4' },
+            pingpong: { radius: 15, mass: 0.4, restitution: 0.92, color: '#ffbe0b', stripe: '#ffffff' },
+            bowling:  { radius: 28, mass: 9.0, restitution: 0.25, color: '#3a86ff', stripe: '#ff006e' }
+        };
+
+        function selectBallType(type) {
+            selectedBallMaterial = type;
+            const props = ballMaterials[type];
+            document.getElementById('inp-ball-rest').value = props.restitution;
+            document.getElementById('val-ball-rest').innerText = props.restitution;
+
+            document.querySelectorAll('.ball-type-btn').forEach(b => {
+                if (b.dataset.type === type) {
+                    b.classList.add('active', 'bg-cyber-magenta/20', 'border-cyber-magenta', 'text-cyber-magenta');
+                    b.classList.remove('bg-cyber-card', 'border-cyber-border', 'text-slate-400');
+                } else {
+                    b.classList.remove('active', 'bg-cyber-magenta/20', 'border-cyber-magenta', 'text-cyber-magenta');
+                    b.classList.add('bg-cyber-card', 'border-cyber-border', 'text-slate-400');
+                }
+            });
+        }
+
+        function updateBallUI() {
+            const spin = parseInt(document.getElementById('inp-ball-spin').value);
+            let label = `${spin} rad/s`;
+            if (spin > 0) label = `+${spin} rad/s (Topspin)`;
+            else if (spin < 0) label = `${spin} rad/s (Backspin)`;
+            document.getElementById('val-ball-spin').innerText = label;
+        }
+
+        function initDefaultBalls() {
+            ballsList = [
+                { x: 160, y: 120, vx: 180, vy: -50, angle: 0, omega: 12, ...ballMaterials.rubber, trail: [] },
+                { x: 350, y: 180, vx: -120, vy: 40, angle: 0, omega: -8, ...ballMaterials.pingpong, trail: [] },
+                { x: 500, y: 100, vx: -60, vy: 0, angle: 0, omega: 4, ...ballMaterials.steel, trail: [] }
+            ];
+        }
+
+        function shootSpinBall() {
+            const props = ballMaterials[selectedBallMaterial];
+            const spin = parseFloat(document.getElementById('inp-ball-spin').value);
+            const rest = parseFloat(document.getElementById('inp-ball-rest').value);
+
+            ballsList.push({
+                x: 60,
+                y: ballCanvas.height * 0.45,
+                vx: 420,
+                vy: -160,
+                angle: 0,
+                omega: spin,
+                radius: props.radius,
+                mass: props.mass,
+                restitution: rest,
+                color: props.color,
+                stripe: props.stripe,
+                trail: []
+            });
+            if (ballsList.length > 12) ballsList.shift();
+        }
+
+        function resetBalls() {
+            ballsList = [];
+            initDefaultBalls();
+        }
+
+        // Mouse/Touch interaction to grab and throw balls
+        ballCanvas.addEventListener('pointerdown', (e) => {
+            const rect = ballCanvas.getBoundingClientRect();
+            const px = (e.clientX - rect.left) * (ballCanvas.width / rect.width);
+            const py = (e.clientY - rect.top) * (ballCanvas.height / rect.height);
+
+            for (let i = ballsList.length - 1; i >= 0; i--) {
+                const b = ballsList[i];
+                if (Math.hypot(px - b.x, py - b.y) <= b.radius + 12) {
+                    grabbedBall = b;
+                    lastPointerPos = { x: px, y: py };
+                    break;
+                }
+            }
+        });
+
+        ballCanvas.addEventListener('pointermove', (e) => {
+            if (!grabbedBall) return;
+            const rect = ballCanvas.getBoundingClientRect();
+            const px = (e.clientX - rect.left) * (ballCanvas.width / rect.width);
+            const py = (e.clientY - rect.top) * (ballCanvas.height / rect.height);
+
+            grabbedBall.vx = (px - lastPointerPos.x) * 35;
+            grabbedBall.vy = (py - lastPointerPos.y) * 35;
+            grabbedBall.x = px;
+            grabbedBall.y = py;
+            lastPointerPos = { x: px, y: py };
+        });
+
+        ballCanvas.addEventListener('pointerup', () => {
+            grabbedBall = null;
+            lastPointerPos = null;
+        });
+
+        function updateAndDrawBalls(dt) {
+            const w = ballCanvas.width;
+            const h = ballCanvas.height;
+            ballCtx.clearRect(0, 0, w, h);
+
+            drawGrid(ballCtx, w, h, 40);
+
+            const useMagnus = document.getElementById('inp-ball-magnus').checked;
+            const globalRest = parseFloat(document.getElementById('inp-ball-rest').value);
+            const gravity = 580; // px/s²
+            let totalOmega = 0;
+
+            // Physics update
+            ballsList.forEach(b => {
+                if (b !== grabbedBall) {
+                    // Gravity
+                    b.vy += gravity * dt;
+
+                    // Magnus Force: F_m perpendicular to velocity proportional to angular velocity omega
+                    if (useMagnus) {
+                        const magnusFactor = 1.6 / b.mass;
+                        const fx = -b.omega * b.vy * magnusFactor;
+                        const fy = b.omega * b.vx * magnusFactor;
+                        b.vx += fx * dt;
+                        b.vy += fy * dt;
+                    }
+
+                    // Air damping
+                    b.vx *= (1 - 0.12 * dt);
+                    b.vy *= (1 - 0.12 * dt);
+                    b.omega *= (1 - 0.15 * dt);
+
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+                    b.angle += b.omega * dt;
+
+                    // Floor & Ceiling collisions with spin friction transfer
+                    if (b.y + b.radius > h) {
+                        b.y = h - b.radius;
+                        b.vy = -b.vy * globalRest;
+                        // Spin converts to horizontal kick on bounce!
+                        b.vx += b.omega * b.radius * 0.25;
+                        b.omega = (b.vx / b.radius) * 0.75;
+                    } else if (b.y - b.radius < 0) {
+                        b.y = b.radius;
+                        b.vy = -b.vy * globalRest;
+                    }
+
+                    // Left & Right wall collisions
+                    if (b.x + b.radius > w) {
+                        b.x = w - b.radius;
+                        b.vx = -b.vx * globalRest;
+                        b.vy -= b.omega * b.radius * 0.2;
+                    } else if (b.x - b.radius < 0) {
+                        b.x = b.radius;
+                        b.vx = -b.vx * globalRest;
+                        b.vy += b.omega * b.radius * 0.2;
+                    }
+                }
+
+                b.trail.push({ x: b.x, y: b.y });
+                if (b.trail.length > 35) b.trail.shift();
+                totalOmega += Math.abs(b.omega);
+            });
+
+            // Ball-to-Ball Elastic Collisions
+            for (let i = 0; i < ballsList.length; i++) {
+                for (let j = i + 1; j < ballsList.length; j++) {
+                    const b1 = ballsList[i];
+                    const b2 = ballsList[j];
+                    const dx = b2.x - b1.x;
+                    const dy = b2.y - b1.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = b1.radius + b2.radius;
+
+                    if (dist < minDist && dist > 0) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        const overlap = minDist - dist;
+
+                        // Separate overlapping balls
+                        const totalMass = b1.mass + b2.mass;
+                        b1.x -= nx * overlap * (b2.mass / totalMass);
+                        b1.y -= ny * overlap * (b2.mass / totalMass);
+                        b2.x += nx * overlap * (b1.mass / totalMass);
+                        b2.y += ny * overlap * (b1.mass / totalMass);
+
+                        // Relative velocity along normal
+                        const rvx = b2.vx - b1.vx;
+                        const rvy = b2.vy - b1.vy;
+                        const velAlongNormal = rvx * nx + rvy * ny;
+
+                        if (velAlongNormal < 0) {
+                            const e = Math.min(globalRest, 0.92);
+                            const impulse = -(1 + e) * velAlongNormal / (1 / b1.mass + 1 / b2.mass);
+                            b1.vx -= (impulse / b1.mass) * nx;
+                            b1.vy -= (impulse / b1.mass) * ny;
+                            b2.vx += (impulse / b2.mass) * nx;
+                            b2.vy += (impulse / b2.mass) * ny;
+                        }
+                    }
+                }
+            }
+
+            // Render Balls
+            ballsList.forEach(b => {
+                // Trail
+                if (b.trail.length > 1) {
+                    ballCtx.strokeStyle = b.color + '55';
+                    ballCtx.lineWidth = 3;
+                    ballCtx.beginPath();
+                    b.trail.forEach((pt, idx) => {
+                        if (idx === 0) ballCtx.moveTo(pt.x, pt.y);
+                        else ballCtx.lineTo(pt.x, pt.y);
+                    });
+                    ballCtx.stroke();
+                }
+
+                // Rotating Ball Body
+                ballCtx.save();
+                ballCtx.translate(b.x, b.y);
+                ballCtx.rotate(b.angle);
+
+                ballCtx.fillStyle = b.color;
+                ballCtx.beginPath();
+                ballCtx.arc(0, 0, b.radius, 0, Math.PI * 2);
+                ballCtx.fill();
+
+                // Spin indicator stripes so rotation is crystal clear
+                ballCtx.strokeStyle = b.stripe;
+                ballCtx.lineWidth = 3;
+                ballCtx.beginPath();
+                ballCtx.moveTo(-b.radius + 2, 0);
+                ballCtx.lineTo(b.radius - 2, 0);
+                ballCtx.moveTo(0, -b.radius + 2);
+                ballCtx.lineTo(0, b.radius - 2);
+                ballCtx.stroke();
+
+                ballCtx.restore();
+
+                // Velocity Vector
+                drawVector(ballCtx, b.x, b.y, b.vx * 0.15, b.vy * 0.15, '#00f5d4', 1);
+            });
+
+            document.getElementById('tel-ball-count').innerText = ballsList.length;
+            const avgOmega = ballsList.length ? (totalOmega / ballsList.length) : 0;
+            document.getElementById('tel-ball-omega').innerText = `${avgOmega.toFixed(1)} rad/s`;
+        }
+
+        // =========================================================================
+        // CANVAS RESIZING & MAIN 60FPS ANIMATION LOOP
+        // =========================================================================
+        function resizeAllCanvases() {
+            [projCanvas, rktCanvas, gravCanvas, ballCanvas].forEach(c => {
+                if (!c || !c.parentElement) return;
+                const rect = c.parentElement.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    c.width = rect.width;
+                    c.height = rect.height;
+                }
+            });
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+
+        function mainLoop(now) {
+            const rawDt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+            const dt = rawDt * timeScale;
+
+            if (activeTab === 'projectile') {
+                updateAndDrawProjectile(dt);
+            } else if (activeTab === 'rocket') {
+                updateAndDrawRocket(dt);
+            } else if (activeTab === 'gravity') {
+                updateAndDrawGravity(dt);
+            } else if (activeTab === 'balls') {
+                updateAndDrawBalls(dt);
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function () {
+            resizeAllCanvases();
+            updateProjUI();
+            updateRocketUI();
+            updateBallUI();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
